@@ -189,7 +189,10 @@ app.use(
     "/api/admin/order-actions",
     adminOrderActionRoutes
 );
-
+app.use(
+    "/api/admin/revisions",
+    require("./routes/adminRevisions")
+);
 // ============================================================
 // ASSIGNMENTS
 // ============================================================
