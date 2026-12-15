@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -35,6 +36,16 @@ const revisionRoutes = require("./routes/revisions");
 const orderMessageRoutes = require("./routes/orderMessages");
 
 // ============================================================
+// ALLOWED FRONTEND DOMAINS
+// ============================================================
+
+const allowedOrigins = [
+    process.env.FRONTEND_URL,
+    "https://topstudytutor.com",
+    "https://www.topstudytutor.com",
+].filter(Boolean);
+
+// ============================================================
 // SOCKET.IO
 // ============================================================
 
@@ -60,7 +71,7 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
     cors: {
-        origin: process.env.FRONTEND_URL,
+        origin: allowedOrigins,
         credentials: true,
         methods: ["GET", "POST"],
     },
@@ -78,7 +89,7 @@ console.log("SERVER FILE LOADED");
 
 app.use(
     cors({
-        origin: process.env.FRONTEND_URL,
+        origin: allowedOrigins,
         credentials: true,
         methods: [
             "GET",
@@ -125,10 +136,6 @@ app.use(
 // ============================================================
 // ADMIN DASHBOARD
 // ============================================================
-//
-// GET /api/admin/dashboard
-//
-// ============================================================
 
 app.use(
     "/api/admin",
@@ -138,23 +145,9 @@ app.use(
 // ============================================================
 // ADMIN USERS
 // ============================================================
-//
-// GET    /api/admin/users
-// GET    /api/admin/users/:id
-// PATCH  /api/admin/users/:id
-//
-// ============================================================
-
-
 
 // ============================================================
 // ADMIN MESSAGES
-// ============================================================
-//
-// GET    /api/admin/messages
-// GET    /api/admin/messages/:id
-// POST   /api/admin/messages/:id
-//
 // ============================================================
 
 app.use(
@@ -165,11 +158,6 @@ app.use(
 // ============================================================
 // ADMIN ORDERS
 // ============================================================
-//
-// GET    /api/admin/orders
-// GET    /api/admin/orders/:id
-//
-// ============================================================
 
 app.use(
     "/api/admin/orders",
@@ -179,20 +167,17 @@ app.use(
 // ============================================================
 // ADMIN ORDER ACTIONS
 // ============================================================
-//
-// PATCH /api/admin/order-actions/:id/status
-// PATCH /api/admin/order-actions/:id/assign
-//
-// ============================================================
 
 app.use(
     "/api/admin/order-actions",
     adminOrderActionRoutes
 );
+
 app.use(
     "/api/admin/revisions",
     require("./routes/adminRevisions")
 );
+
 // ============================================================
 // ASSIGNMENTS
 // ============================================================
@@ -383,7 +368,7 @@ server.listen(
         );
 
         console.log(
-            `Frontend URL: ${process.env.FRONTEND_URL}`
+            `Allowed frontend origins: ${allowedOrigins.join(", ")}`
         );
     }
 );
