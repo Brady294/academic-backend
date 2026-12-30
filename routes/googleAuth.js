@@ -8,6 +8,20 @@ const pool = require("../db");
 
 const router = express.Router();
 
+
+router.get("/config-check", (req, res) => {
+  return res.status(200).json({
+    googleClientIdConfigured: Boolean(
+      process.env.GOOGLE_CLIENT_ID
+    ),
+    jwtSecretConfigured: Boolean(
+      process.env.JWT_SECRET
+    ),
+    refreshSecretConfigured: Boolean(
+      process.env.JWT_REFRESH_SECRET
+    ),
+  });
+});
 const googleClient = new OAuth2Client(
   process.env.GOOGLE_CLIENT_ID
 );
