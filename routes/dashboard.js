@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 
@@ -44,6 +45,16 @@ router.get("/", authenticateToken, async (req, res) => {
       [userId]
     );
 
+    const pendingPaymentsPromise = db.query(
+      `
+      SELECT COUNT(*)::INT AS pending_payments
+      FROM order_payment_claims
+      WHERE user_id = $1
+        AND status = 'pending'
+      `,
+      [userId]
+    );
+
     const recentOrdersPromise = db.query(
       `
       SELECT
@@ -85,11 +96,13 @@ router.get("/", authenticateToken, async (req, res) => {
     const [
       userResult,
       statsResult,
+      pendingPaymentsResult,
       recentOrdersResult,
       upcomingDeadlinesResult,
     ] = await Promise.all([
       userPromise,
       statsPromise,
+      pendingPaymentsPromise,
       recentOrdersPromise,
       upcomingDeadlinesPromise,
     ]);
@@ -111,7 +124,8 @@ router.get("/", authenticateToken, async (req, res) => {
 
       completedOrders: stats.completed_orders,
 
-      pendingPayments: 0,
+      pendingPayments:
+        pendingPaymentsResult.rows[0].pending_payments,
 
       recentOrders: recentOrdersResult.rows,
 

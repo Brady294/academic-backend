@@ -1,3 +1,4 @@
+
 function getBasePricePerPage(academicLevel) {
   const level = academicLevel?.toLowerCase().trim();
 
@@ -36,36 +37,31 @@ function getDeadlineMultiplier(deadlineHours) {
   return 1.0;
 }
 
-function calculatePrice(
-  pages,
-  academicLevel,
-  deadlineHours
-) {
-  const basePricePerPage =
-    getBasePricePerPage(academicLevel);
+function calculatePrice(pages, academicLevel, deadlineHours) {
+  const numericPages = Number(pages);
+  const numericDeadlineHours = Number(deadlineHours);
 
-  const deadlineMultiplier =
-    getDeadlineMultiplier(deadlineHours);
+  if (!Number.isFinite(numericPages) || numericPages <= 0) {
+    throw new Error("Pages must be a positive number.");
+  }
 
-  const pricePerPage =
-    basePricePerPage * deadlineMultiplier;
+  if (
+    !Number.isFinite(numericDeadlineHours) ||
+    numericDeadlineHours <= 0
+  ) {
+    throw new Error("Deadline hours must be a positive number.");
+  }
 
-  const total =
-    pages * pricePerPage;
-
-  const deposit =
-    total * 0.6;
-
-  const balance =
-    total - deposit;
+  const basePricePerPage = getBasePricePerPage(academicLevel);
+  const deadlineMultiplier = getDeadlineMultiplier(numericDeadlineHours);
+  const pricePerPage = basePricePerPage * deadlineMultiplier;
+  const total = numericPages * pricePerPage;
 
   return {
     basePricePerPage,
     deadlineMultiplier,
     pricePerPage,
     total,
-    deposit,
-    balance,
   };
 }
 

@@ -1,3 +1,4 @@
+
 const express = require("express");
 
 const pool = require("../db");
@@ -185,7 +186,30 @@ router.get("/", auth, admin, async (req, res) => {
                 o.client_timezone,
 
                 o.created_at,
-                o.updated_at
+                o.updated_at,
+
+                (
+                    SELECT c.status
+                    FROM order_payment_claims c
+                    WHERE c.order_id = o.id
+                    ORDER BY c.submitted_at DESC
+                    LIMIT 1
+                ) AS payment_claim_status,
+
+                (
+                    SELECT c.payment_method
+                    FROM order_payment_claims c
+                    WHERE c.order_id = o.id
+                    ORDER BY c.submitted_at DESC
+                    LIMIT 1
+                ) AS payment_method,
+
+                EXISTS (
+                    SELECT 1
+                    FROM order_payment_claims c
+                    WHERE c.order_id = o.id
+                      AND c.status = 'approved'
+                ) AS payment_approved
 
             FROM orders o
 
@@ -276,7 +300,13 @@ router.get(
                     COALESCE(
                         SUM(COALESCE(budget, 0)),
                         0
-                    )::NUMERIC AS total_budget
+                    )::NUMERIC AS total_budget,
+
+                    (
+                        SELECT COUNT(*)::INTEGER
+                        FROM order_payment_claims
+                        WHERE status = 'pending'
+                    ) AS pending_payment_claims
 
                 FROM orders
             `);
@@ -317,6 +347,10 @@ router.get(
 
                     totalBudget: Number(
                         row.total_budget || 0
+                    ),
+
+                    pendingPaymentClaims: Number(
+                        row.pending_payment_claims || 0
                     ),
                 },
             });
@@ -391,7 +425,30 @@ router.get(
                     o.client_timezone,
 
                     o.created_at,
-                    o.updated_at
+                    o.updated_at,
+
+                    (
+                        SELECT c.status
+                        FROM order_payment_claims c
+                        WHERE c.order_id = o.id
+                        ORDER BY c.submitted_at DESC
+                        LIMIT 1
+                    ) AS payment_claim_status,
+
+                    (
+                        SELECT c.payment_method
+                        FROM order_payment_claims c
+                        WHERE c.order_id = o.id
+                        ORDER BY c.submitted_at DESC
+                        LIMIT 1
+                    ) AS payment_method,
+
+                    EXISTS (
+                        SELECT 1
+                        FROM order_payment_claims c
+                        WHERE c.order_id = o.id
+                          AND c.status = 'approved'
+                    ) AS payment_approved
 
                 FROM orders o
 
@@ -409,9 +466,28 @@ router.get(
                 });
             }
 
+            const claimsResult = await pool.query(
+                `
+                SELECT
+                    c.*,
+                    u.first_name,
+                    u.last_name,
+                    u.email
+                FROM order_payment_claims c
+                JOIN users u
+                    ON u.id = c.user_id
+                WHERE c.order_id = $1
+                ORDER BY c.submitted_at DESC
+                `,
+                [orderId]
+            );
+
             return res.json({
                 success: true,
-                order: result.rows[0],
+                order: {
+                    ...result.rows[0],
+                    payment_claims: claimsResult.rows,
+                },
             });
         } catch (error) {
             console.error(

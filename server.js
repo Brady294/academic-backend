@@ -26,6 +26,7 @@ const adminMessagesRoutes = require("./routes/adminMessages");
 const assignmentRoutes = require("./routes/assignments");
 const dashboardRoutes = require("./routes/dashboard");
 const ordersRoutes = require("./routes/orders");
+const orderPaymentRoutes = require("./routes/orderPayments");
 const uploadRoutes = require("./routes/uploads");
 const profileRoutes = require("./routes/profile");
 const settingsRoutes = require("./routes/settings");
@@ -203,6 +204,15 @@ app.use(
 app.use(
     "/api/orders",
     ordersRoutes
+);
+
+// ============================================================
+// ORDER PAYMENTS
+// ============================================================
+
+app.use(
+    "/api/order-payments",
+    orderPaymentRoutes
 );
 
 // ============================================================

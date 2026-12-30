@@ -1,3 +1,4 @@
+
 const express = require("express");
 
 const pool = require("../db");
@@ -11,9 +12,6 @@ const router = express.Router();
 |--------------------------------------------------------------------------
 | Allowed order statuses
 |--------------------------------------------------------------------------
-|
-| These match the values used by the orders.status column.
-|
 */
 
 const ALLOWED_STATUSES = [
@@ -30,11 +28,7 @@ const ALLOWED_STATUSES = [
 |
 | PATCH /api/admin/order-actions/:id/status
 |
-| Body:
-|
-| {
-|     "status": "In Progress"
-| }
+| An order cannot enter In Progress until payment is approved.
 |
 |--------------------------------------------------------------------------
 */
@@ -90,7 +84,9 @@ router.patch(
                     `
                     SELECT
                         id,
-                        status
+                        status,
+                        pricing_status,
+                        budget
                     FROM orders
                     WHERE id = $1
                     LIMIT 1
@@ -106,6 +102,57 @@ router.patch(
                     error:
                         "Order not found.",
                 });
+            }
+
+            const order = existingOrder.rows[0];
+
+            /*
+            |--------------------------------------------------------------------------
+            | PAYMENT VERIFICATION CHECK
+            |--------------------------------------------------------------------------
+            |
+            | Technical orders must have an admin quote before
+            | they can proceed.
+            |
+            | All orders must have an approved payment claim
+            | before entering In Progress.
+            |
+            */
+
+            if (status === "In Progress") {
+                if (
+                    order.pricing_status === "pending_review" ||
+                    order.budget === null
+                ) {
+                    return res.status(400).json({
+                        success: false,
+                        error:
+                            "This order must receive an admin quotation before it can be started.",
+                    });
+                }
+
+                const approvedPayment =
+                    await pool.query(
+                        `
+                        SELECT id
+                        FROM order_payment_claims
+                        WHERE order_id = $1
+                        AND status = 'approved'
+                        ORDER BY reviewed_at DESC NULLS LAST
+                        LIMIT 1
+                        `,
+                        [orderId]
+                    );
+
+                if (
+                    approvedPayment.rows.length === 0
+                ) {
+                    return res.status(400).json({
+                        success: false,
+                        error:
+                            "Payment must be verified and approved before this order can be moved to In Progress.",
+                    });
+                }
             }
 
             /*
@@ -300,10 +347,6 @@ router.patch(
             |--------------------------------------------------------------------------
             | Verify administrator exists
             |--------------------------------------------------------------------------
-            |
-            | We use the users table because orders.assigned_admin_id
-            | references users(id).
-            |
             */
 
             const adminUser =
