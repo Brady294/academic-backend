@@ -14,6 +14,7 @@ const pool = require("./db");
 // ============================================================
 
 const authRoutes = require("./routes/auth");
+const googleAuthRoutes = require("./routes/googleAuth");
 
 const adminRoutes = require("./routes/admin");
 const adminOrderRoutes = require("./routes/adminOrders");
@@ -132,6 +133,13 @@ app.use(
 app.use(
     "/api/auth",
     authRoutes
+);
+
+// GOOGLE AUTHENTICATION
+
+app.use(
+    "/api/auth/google",
+    googleAuthRoutes
 );
 
 // ============================================================
